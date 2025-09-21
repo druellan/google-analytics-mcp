@@ -10,7 +10,7 @@ import json
 
 # Configuration from environment variables
 CREDENTIALS_PATH = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
-GA4_PROPERTY_ID = os.getenv("GA4_PROPERTY_ID")
+GA4_PROPERTY_ID_FALLBACK = os.getenv("GA4_PROPERTY_ID")
 
 # Validate required environment variables
 if not CREDENTIALS_PATH:
@@ -18,10 +18,10 @@ if not CREDENTIALS_PATH:
     print("Please set it to the path of your service account JSON file", file=sys.stderr)
     sys.exit(1)
 
-if not GA4_PROPERTY_ID:
-    print("ERROR: GA4_PROPERTY_ID environment variable not set", file=sys.stderr)
-    print("Please set it to your GA4 property ID (e.g., 123456789)", file=sys.stderr)
-    sys.exit(1)
+# GA4_PROPERTY_ID is now optional as fallback - can be overridden at runtime
+if not GA4_PROPERTY_ID_FALLBACK:
+    print("WARNING: GA4_PROPERTY_ID environment variable not set", file=sys.stderr)
+    print("It will be used as fallback if no property_id is provided to get_ga4_data", file=sys.stderr)
 
 # Validate credentials file exists
 if not os.path.exists(CREDENTIALS_PATH):
@@ -442,13 +442,14 @@ def get_ga4_data(
     estimate_only=False,
     proceed_with_large_dataset=False,
     limit=None,
-    enable_aggregation=True
+    enable_aggregation=True,
+    property_id=None
 ):
     """
     Retrieve GA4 metrics data broken down by the specified dimensions.
     
     Args:
-        dimensions: List of GA4 dimensions (e.g., ["date", "city"]) or a string 
+        dimensions: List of GA4 dimensions (e.g., ["date", "city"]) or a string
                     representation (e.g., "[\"date\", \"city\"]" or "date,city").
         metrics: List of GA4 metrics (e.g., ["totalUsers", "newUsers"]) or a string
                  representation (e.g., "[\"totalUsers\"]" or "totalUsers,newUsers").
@@ -459,11 +460,17 @@ def get_ga4_data(
         proceed_with_large_dataset: (Optional) Set to True to proceed with queries that would return >1000 rows.
         limit: (Optional) Maximum number of rows to return. If None, returns all available data.
         enable_aggregation: (Optional) If True, uses server-side aggregation when beneficial for performance.
+        property_id: (Optional) GA4 property ID to query. If not provided, uses GA4_PROPERTY_ID env variable as fallback.
         
     Returns:
         List of dictionaries containing the requested data, warning dictionary for large datasets, or an error dictionary.
     """
     try:
+        # Use provided property_id or fallback to environment variable
+        ga4_property_id = property_id or GA4_PROPERTY_ID_FALLBACK
+        if not ga4_property_id:
+            return {"error": "No GA4 property ID provided. Either pass property_id parameter or set GA4_PROPERTY_ID environment variable."}
+        
         # Handle cases where dimensions might be passed as a string from the MCP client
         parsed_dimensions = dimensions
         if isinstance(dimensions, str):
@@ -603,7 +610,7 @@ def get_ga4_data(
         if not proceed_with_large_dataset or estimate_only:
             try:
                 estimation_request = RunReportRequest(
-                    property=f"properties/{GA4_PROPERTY_ID}",
+                    property=f"properties/{ga4_property_id}",
                     dimensions=dimension_objects,
                     metrics=metric_objects,
                     date_ranges=[DateRange(start_date=date_range_start, end_date=date_range_end)],
@@ -636,7 +643,7 @@ def get_ga4_data(
 
         # GA4 API Call
         request = RunReportRequest(
-            property=f"properties/{GA4_PROPERTY_ID}",
+            property=f"properties/{ga4_property_id}",
             dimensions=dimension_objects,
             metrics=metric_objects,
             date_ranges=[DateRange(start_date=date_range_start, end_date=date_range_end)],

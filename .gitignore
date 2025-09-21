@@ -26,3 +26,6 @@ Thumbs.db
 
 # Kiro IDE files
 .kiro/
+
+# Ignore local credentials
+.credentials

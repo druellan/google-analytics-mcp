@@ -212,8 +212,16 @@ pip install -r requirements.txt
 
 **Replace these placeholders in your MCP configuration:**
 - `/path/to/your/service-account-key.json` with your JSON file path
-- `123456789` with your GA4 Property ID
+- `123456789` with your GA4 Property ID (optional - can be overridden at runtime)
 - `/full/path/to/ga4-mcp-server/` with your download path (Method B only)
+
+### Multi-Project Support
+
+The server supports querying multiple GA4 properties using the same credentials:
+
+- **Environment Variable**: `GA4_PROPERTY_ID` serves as the fallback property ID
+- **Runtime Override**: Pass `property_id` parameter to `get_ga4_data()` to query different properties
+- **Credentials**: Use the same service account JSON file for all properties (ensure it has access to each property)
 
 ---
 
@@ -336,6 +344,7 @@ The server provides 5 main tools with **built-in optimization** to prevent conte
    - **Smart data volume warnings** - Alerts when queries would return >2,500 rows
    - **Server-side aggregation** - Automatically aggregates data when beneficial
    - **Intelligent sorting** - Returns most relevant data first
+   - **Multi-project support** - Optional `property_id` parameter to override default property
    - **User control parameters** - `limit`, `proceed_with_large_dataset`, `enable_aggregation`
 2. **`list_dimension_categories`** - Browse available dimension categories
 3. **`list_metric_categories`** - Browse available metric categories
